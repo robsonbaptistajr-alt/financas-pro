@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanças Pro — Controle Financeiro Pessoal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- ==================== TELA DE AUTENTICAÇÃO (PRIMEIRO ACESSO / LOGIN) ==================== -->
+  <div id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 fade-in">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Finanças Pro</h1>
+        <p id="authSubtitle" class="text-sm text-slate-500 mt-1">Acesso seguro offline</p>
+      </div>
+
+      <!-- Formulário de Primeiro Acesso -->
+      <form id="setupPasswordForm" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Criar Senha Definitiva</label>
+          <input type="password" id="newPasswordInput" required minlength="4" placeholder="Mínimo 4 caracteres ou números"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Confirmar Senha</label>
+          <input type="password" id="confirmPasswordInput" required minlength="4" placeholder="Repita a senha criada"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition" />
+        </div>
+        <p id="setupError" class="text-xs text-rose-600 font-medium hidden"></p>
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition">
+          Salvar Senha Definitiva e Entrar
+        </button>
+      </form>
+
+      <!-- Formulário de Login -->
+      <form id="loginForm" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Senha de Acesso</label>
+          <input type="password" id="loginPasswordInput" required placeholder="Digite sua senha definitiva"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition" />
+        </div>
+        <p id="loginError" class="text-xs text-rose-600 font-medium hidden"></p>
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition">
+          Desbloquear Painel
+        </button>
+        <div class="text-center pt-1">
+          <button type="button" onclick="openResetPasswordModal()" class="text-xs text-slate-400 hover:text-slate-600 underline transition">
+            Esqueci minha senha / Resetar senha
+          </button>
+        </div>
+      </form>
+
+      <p class="text-[11px] text-slate-400 text-center mt-6">
+        🔒 100% offline: sua senha (criptografada) e seus dados ficam salvos neste navegador.
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+  <div id="appContainer" class="hidden min-h-screen flex flex-col">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Finanças Pro</h1>
+            <p class="text-[11px] text-slate-500 hidden sm:block">Armazenamento local seguro • 100% offline</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Exportar Planilha CSV">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden md:inline">Exportar CSV</span>
+          </button>
+
+          <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Backup JSON (Exportar/Importar)">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span class="hidden md:inline">Backup JSON</span>
+          </button>
+
+          <button onclick="openChangePasswordModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Alterar Senha">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+            <span class="hidden sm:inline">Senha</span>
+          </button>
+
+          <button onclick="lockApp()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition" title="Bloquear Painel">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span class="hidden sm:inline">Bloquear</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Conteúdo -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- 4 Cartões de Resumo -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Entradas</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </span>
+          </div>
+          <p id="summaryIncome" class="text-2xl font-extrabold text-emerald-600">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Total recebido no filtro</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Saídas</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+              </svg>
+            </span>
+          </div>
+          <p id="summaryExpense" class="text-2xl font-extrabold text-rose-600">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Despesas pagas + pendentes</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Saldo</span>
+            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </span>
+          </div>
+          <p id="summaryBalance" class="text-2xl font-extrabold text-slate-900">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Entradas menos Saídas</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">A Pagar (Pendente)</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <p id="summaryPending" class="text-2xl font-extrabold text-amber-600">R$ 0,00</p>
+          <p id="summaryPendingCount" class="text-[11px] text-slate-400 mt-1">0 contas pendentes</p>
+        </div>
+      </section>
+
+      <!-- Gráfico + Formulário Lançar Conta -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Despesas por Categoria</h2>
+              <p class="text-xs text-slate-500">Distribuição das saídas no período</p>
+            </div>
+            <span id="chartTotalLabel" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">R$ 0,00</span>
+          </div>
+          <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+            <canvas id="categoryChart"></canvas>
+            <div id="chartEmptyState" class="hidden text-center text-sm text-slate-400">
+              Nenhuma despesa para exibir no gráfico.
+            </div>
+          </div>
+          <div id="customLegend" class="mt-4 grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Lançar Conta</h2>
+              <p class="text-xs text-slate-500">Adicione uma nova receita ou despesa</p>
+            </div>
+          </div>
+
+          <form id="transactionForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nome / Descrição *</label>
+              <input type="text" id="tName" required placeholder="Ex: Salário, Cartão Nubank, Aluguel..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Valor (R$) *</label>
+              <input type="number" id="tValue" step="0.01" min="0" required placeholder="0,00"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Data *</label>
+              <input type="date" id="tDate" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="tType" value="Entrada" class="peer hidden" />
+                  <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                    Entrada
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="tType" value="Saída" checked class="peer hidden" />
+                  <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                    Saída
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="tStatus" value="Pago" class="peer hidden" />
+                  <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                    Pago
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="tStatus" value="Pendente" checked class="peer hidden" />
+                  <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition">
+                    Pendente
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+              <select id="tCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="Cartões">Cartões</option>
+                <option value="Empréstimos">Empréstimos</option>
+                <option value="Consórcios">Consórcios</option>
+                <option value="Equipamentos">Equipamentos</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Seguros">Seguros</option>
+                <option value="Assinaturas">Assinaturas</option>
+                <option value="Saúde/Bem-estar">Saúde/Bem-estar</option>
+                <option value="Salário / Renda">Salário / Renda</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Observação / Parcela</label>
+              <input type="text" id="tNotes" placeholder="Ex: Parcela 01/12, Todo dia 15..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="submit"
+                class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Adicionar Lançamento
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Filtros + Tabela Fluxo de Caixa Detalhado -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Fluxo de Caixa Detalhado</h2>
+              <p class="text-xs text-slate-500">Clique no status (Pago / Pendente) para alternar instantaneamente</p>
+            </div>
+            <span id="tableCountBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 w-fit">0 registros</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input type="text" id="filterSearch" placeholder="Buscar por nome..."
+              class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 outline-none" />
+
+            <input type="month" id="filterMonth"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+
+            <select id="filterCategory" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Todos">Todas as Categorias</option>
+              <option value="Cartões">Cartões</option>
+              <option value="Empréstimos">Empréstimos</option>
+              <option value="Consórcios">Consórcios</option>
+              <option value="Equipamentos">Equipamentos</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Seguros">Seguros</option>
+              <option value="Assinaturas">Assinaturas</option>
+              <option value="Saúde/Bem-estar">Saúde/Bem-estar</option>
+              <option value="Salário / Renda">Salário / Renda</option>
+              <option value="Outros">Outros</option>
+            </select>
+
+            <select id="filterStatus" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Todos">Todos os Status</option>
+              <option value="Pago">Pago</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+
+            <select id="filterType" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Todos">Entradas e Saídas</option>
+              <option value="Entrada">Somente Entradas</option>
+              <option value="Saída">Somente Saídas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Data</th>
+                <th class="py-3.5 px-4">Nome / Descrição</th>
+                <th class="py-3.5 px-4">Categoria</th>
+                <th class="py-3.5 px-4">Tipo</th>
+                <th class="py-3.5 px-4 text-right">Valor (R$)</th>
+                <th class="py-3.5 px-4 text-center">Status</th>
+                <th class="py-3.5 px-4 text-center">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="tableEmptyState" class="hidden py-12 text-center text-sm text-slate-400">
+          Nenhum lançamento encontrado com os filtros atuais.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL DE EDIÇÃO ==================== -->
+  <div id="editModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Editar Lançamento</h3>
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form id="editForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <input type="hidden" id="editId" />
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nome / Descrição</label>
+          <input type="text" id="editName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Valor (R$)</label>
+          <input type="number" id="editValue" step="0.01" min="0" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+          <input type="date" id="editDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
+          <select id="editType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Entrada">Entrada</option>
+            <option value="Saída">Saída</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+          <select id="editStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Pago">Pago</option>
+            <option value="Pendente">Pendente</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+          <select id="editCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Cartões">Cartões</option>
+            <option value="Empréstimos">Empréstimos</option>
+            <option value="Consórcios">Consórcios</option>
+            <option value="Equipamentos">Equipamentos</option>
+            <option value="Transporte">Transporte</option>
+            <option value="Seguros">Seguros</option>
+            <option value="Assinaturas">Assinaturas</option>
+            <option value="Saúde/Bem-estar">Saúde/Bem-estar</option>
+            <option value="Salário / Renda">Salário / Renda</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Observação / Parcela</label>
+          <input type="text" id="editNotes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 mt-2">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ALTERAR SENHA ==================== -->
+  <div id="changePasswordModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Alterar Senha Definitiva</h3>
+        <button onclick="closeChangePasswordModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form id="changePasswordForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Senha Atual</label>
+          <input type="password" id="currentPassInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nova Senha</label>
+          <input type="password" id="changeNewPassInput" required minlength="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Confirmar Nova Senha</label>
+          <input type="password" id="changeConfirmPassInput" required minlength="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p id="changePassError" class="text-xs text-rose-600 font-medium hidden"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700">Atualizar Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RESETAR SENHA ==================== -->
+  <div id="resetPasswordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900">Resetar Senha de Acesso</h3>
+        <button onclick="closeResetPasswordModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">
+        Isso vai apagar <strong>apenas a sua senha atual</strong> para que você possa cadastrar uma nova. Todas as suas contas e lançamentos serão <strong>mantidos intactos</strong>.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeResetPasswordModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+        <button type="button" onclick="confirmResetPassword()" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700">Resetar Senha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL BACKUP JSON ==================== -->
+  <div id="backupModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900">Backup JSON (Salvar / Restaurar)</h3>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-5">
+        Exporte um arquivo <strong>.json</strong> com todos os seus lançamentos para guardar em segurança ou importar em outro computador/navegador.
+      </p>
+      <div class="space-y-3">
+        <button onclick="exportBackupJSON()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Baixar Backup Completo (.json)
+        </button>
+
+        <label class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Importar Arquivo de Backup (.json)
+          <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" onchange="importBackupJSON(event)" />
+        </label>
+      </div>
+      <div class="flex justify-end mt-5">
+        <button onclick="closeBackupModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold"></div>
+
+  <!-- ==================== LÓGICA 100% OFFLINE (LOCALSTORAGE) ==================== -->
+  <script>
+    const STORAGE_KEY_PASS = 'financas_pro_password_hash_v1';
+    const STORAGE_KEY_DATA = 'financas_pro_transactions_v1';
+
+    // 18 contas de Dezembro de 2026 pré-carregadas no primeiro acesso
+    const INITIAL_DATA = [
+      { id: '1',  name: 'Estacionamento',                  date: '2026-12-15', value: 125.00, type: 'Saída', category: 'Transporte',       notes: '', status: 'Pendente' },
+      { id: '2',  name: 'Notebook Rafa',                   date: '2026-12-30', value: 500.00, type: 'Saída', category: 'Equipamentos',     notes: 'Parcela 03/03', status: 'Pendente' },
+      { id: '3',  name: 'Cartão Pan',                      date: '2026-12-28', value: 720.00, type: 'Saída', category: 'Cartões',          notes: 'Parcela 01/12', status: 'Pendente' },
+      { id: '4',  name: 'Cartão PicPay Emp',               date: '2026-12-28', value: 539.00, type: 'Saída', category: 'Cartões',          notes: 'Parcela 02/12', status: 'Pendente' },
+      { id: '5',  name: 'Claro',                           date: '2026-12-01', value: 45.00,  type: 'Saída', category: 'Assinaturas',      notes: 'Dia de vencimento não informado', status: 'Pendente' },
+      { id: '6',  name: 'Empréstimo Pessoal Bradesco (1)', date: '2026-12-25', value: 330.00, type: 'Saída', category: 'Empréstimos',      notes: 'Todo dia 25', status: 'Pendente' },
+      { id: '7',  name: 'Empréstimo Pessoal Bradesco (2)', date: '2026-12-25', value: 330.00, type: 'Saída', category: 'Empréstimos',      notes: 'Todo dia 25', status: 'Pendente' },
+      { id: '8',  name: 'Consórcio Porto Casa',            date: '2026-12-16', value: 250.00, type: 'Saída', category: 'Consórcios',       notes: 'Todo dia 16', status: 'Pendente' },
+      { id: '9',  name: 'Seguro Versys 300',               date: '2026-12-20', value: 250.00, type: 'Saída', category: 'Seguros',          notes: 'Todo dia 20', status: 'Pendente' },
+      { id: '10', name: 'Consórcio Porto Moto',            date: '2026-12-16', value: 270.00, type: 'Saída', category: 'Consórcios',       notes: 'Todo dia 16', status: 'Pendente' },
+      { id: '11', name: 'Mercado Livre Empréstimo',        date: '2026-12-01', value: 64.00,  type: 'Saída', category: 'Empréstimos',      notes: 'Dia de vencimento não informado', status: 'Pendente' },
+      { id: '12', name: 'Mercado Livre LIS',               date: '2026-12-01', value: 130.00, type: 'Saída', category: 'Empréstimos',      notes: 'Dia de vencimento não informado', status: 'Pendente' },
+      { id: '13', name: 'Cartão Bradesco',                 date: '2026-12-01', value: 0.00,   type: 'Saída', category: 'Cartões',          notes: 'Sem valor informado — editar ao fechar fatura', status: 'Pendente' },
+      { id: '14', name: 'Cartão Porto',                    date: '2026-12-15', value: 350.00, type: 'Saída', category: 'Cartões',          notes: 'Parcela informada como 330,00', status: 'Pendente' },
+      { id: '15', name: 'Fuzil Lu',                        date: '2026-12-30', value: 500.00, type: 'Saída', category: 'Outros',           notes: 'Parcela 03/14', status: 'Pendente' },
+      { id: '16', name: 'Wellhub',                         date: '2026-12-30', value: 137.50, type: 'Saída', category: 'Saúde/Bem-estar',  notes: '', status: 'Pendente' },
+      { id: '17', name: 'Impressora',                      date: '2026-12-30', value: 224.80, type: 'Saída', category: 'Equipamentos',     notes: '', status: 'Pendente' },
+      { id: '18', name: 'Go Pro',                          date: '2026-12-30', value: 500.00, type: 'Saída', category: 'Equipamentos',     notes: 'Parcela 02/03', status: 'Pendente' }
+    ];
+
+    const CATEGORY_COLORS = {
+      'Cartões': '#2563eb',
+      'Equipamentos': '#7c3aed',
+      'Empréstimos': '#e11d48',
+      'Consórcios': '#0ea5e9',
+      'Transporte': '#f59e0b',
+      'Seguros': '#10b981',
+      'Saúde/Bem-estar': '#ec4899',
+      'Assinaturas': '#64748b',
+      'Salário / Renda': '#16a34a',
+      'Outros': '#94a3b8'
+    };
+
+    let transactions = [];
+    let categoryChartInstance = null;
+
+    // ==================== UTILITÁRIOS ====================
+    const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const formatDateBR = (iso) => {
+      if (!iso) return '-';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    };
+
+    // Hash SHA-256 com Web Crypto API + fallback simples para arquivos abertos via file://
+    async function hashPassword(password) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const encoder = new TextEncoder();
+          const data = encoder.encode(password);
+          const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return 'sha256:' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {
+          // Segue para fallback
+        }
+      }
+      let hash = 0;
+      for (let i = 0; i < password.length; i++) {
+        hash = ((hash << 5) - hash) + password.charCodeAt(i);
+        hash |= 0;
+      }
+      return 'fb:' + Math.abs(hash).toString(16) + ':' + password.length;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function loadTransactions() {
+      const raw = localStorage.getItem(STORAGE_KEY_DATA);
+      if (raw) {
+        try {
+          transactions = JSON.parse(raw);
+          if (!Array.isArray(transactions)) transactions = [...INITIAL_DATA];
+        } catch (e) {
+          transactions = [...INITIAL_DATA];
+        }
+      } else {
+        transactions = INITIAL_DATA.map(item => ({ ...item }));
+        saveTransactions();
+      }
+    }
+
+    function saveTransactions() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(transactions));
+    }
+
+    // ==================== AUTENTICAÇÃO LOCAL ====================
+    function checkAuthState() {
+      const savedHash = localStorage.getItem(STORAGE_KEY_PASS);
+      const setupForm = document.getElementById('setupPasswordForm');
+      const loginForm = document.getElementById('loginForm');
+      const subtitle = document.getElementById('authSubtitle');
+
+      if (savedHash) {
+        subtitle.textContent = 'Digite sua senha definitiva para acessar o painel.';
+        setupForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+      } else {
+        subtitle.textContent = 'Primeiro acesso: defina sua senha definitiva.';
+        loginForm.classList.add('hidden');
+        setupForm.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('setupPasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById('newPasswordInput').value.trim();
+      const p2 = document.getElementById('confirmPasswordInput').value.trim();
+      const err = document.getElementById('setupError');
+
+      if (p1.length < 4) {
+        err.textContent = 'A senha deve ter pelo menos 4 caracteres.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (p1 !== p2) {
+        err.textContent = 'As senhas não coincidem.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      const hash = await hashPassword(p1);
+      localStorage.setItem(STORAGE_KEY_PASS, hash);
+      document.getElementById('newPasswordInput').value = '';
+      document.getElementById('confirmPasswordInput').value = '';
+      unlockApp();
+      showToast('Senha definitiva salva com sucesso!');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('loginPasswordInput').value.trim();
+      const err = document.getElementById('loginError');
+      const savedHash = localStorage.getItem(STORAGE_KEY_PASS);
+      const inputHash = await hashPassword(input);
+
+      if (inputHash !== savedHash) {
+        err.textContent = 'Senha incorreta. Tente novamente.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      document.getElementById('loginPasswordInput').value = '';
+      unlockApp();
+    });
+
+    function unlockApp() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appContainer').classList.remove('hidden');
+      loadTransactions();
+      renderAll();
+    }
+
+    window.lockApp = function () {
+      document.getElementById('appContainer').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      checkAuthState();
+    };
+
+    // Resetar senha (mantém as contas)
+    window.openResetPasswordModal = function () {
+      const m = document.getElementById('resetPasswordModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+    window.closeResetPasswordModal = function () {
+      const m = document.getElementById('resetPasswordModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+    window.confirmResetPassword = function () {
+      localStorage.removeItem(STORAGE_KEY_PASS);
+      closeResetPasswordModal();
+      document.getElementById('loginPasswordInput').value = '';
+      document.getElementById('loginError').classList.add('hidden');
+      checkAuthState();
+      showToast('Senha resetada! Defina uma nova senha.');
+    };
+
+    // Alterar senha
+    window.openChangePasswordModal = function () {
+      const modal = document.getElementById('changePasswordModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('changePassError').classList.add('hidden');
+      document.getElementById('changePasswordForm').reset();
+    };
+    window.closeChangePasswordModal = function () {
+      const modal = document.getElementById('changePasswordModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cur = document.getElementById('currentPassInput').value.trim();
+      const np = document.getElementById('changeNewPassInput').value.trim();
+      const cp = document.getElementById('changeConfirmPassInput').value.trim();
+      const err = document.getElementById('changePassError');
+
+      const curHash = await hashPassword(cur);
+      if (curHash !== localStorage.getItem(STORAGE_KEY_PASS)) {
+        err.textContent = 'Senha atual incorreta.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (np !== cp) {
+        err.textContent = 'A nova senha e a confirmação não coincidem.';
+        err.classList.remove('hidden');
+        return;
+      }
+      const newHash = await hashPassword(np);
+      localStorage.setItem(STORAGE_KEY_PASS, newHash);
+      closeChangePasswordModal();
+      showToast('Senha definitiva atualizada!');
+    });
+
+    // ==================== FILTRAGEM E RENDERIZAÇÃO ====================
+    function getFilteredTransactions() {
+      const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+      const month = document.getElementById('filterMonth').value;
+      const category = document.getElementById('filterCategory').value;
+      const status = document.getElementById('filterStatus').value;
+      const type = document.getElementById('filterType').value;
+
+      return transactions
+        .filter(t => {
+          if (search && !(t.name || '').toLowerCase().includes(search) && !(t.notes || '').toLowerCase().includes(search)) return false;
+          if (month && !(t.date || '').startsWith(month)) return false;
+          if (category !== 'Todos' && t.category !== category) return false;
+          if (status !== 'Todos' && t.status !== status) return false;
+          if (type !== 'Todos' && t.type !== type) return false;
+          return true;
+        })
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    }
+
+    function renderAll() {
+      const filtered = getFilteredTransactions();
+      renderSummary(filtered);
+      renderChart(filtered);
+      renderTable(filtered);
+    }
+
+    function renderSummary(list) {
+      let income = 0, expense = 0, pending = 0, pendingCount = 0;
+      list.forEach(t => {
+        const val = Number(t.value) || 0;
+        if (t.type === 'Entrada') income += val;
+        else {
+          expense += val;
+          if (t.status === 'Pendente') {
+            pending += val;
+            pendingCount++;
+          }
+        }
+      });
+      const balance = income - expense;
+
+      document.getElementById('summaryIncome').textContent = formatBRL(income);
+      document.getElementById('summaryExpense').textContent = formatBRL(expense);
+      const balEl = document.getElementById('summaryBalance');
+      balEl.textContent = formatBRL(balance);
+      balEl.className = `text-2xl font-extrabold ${balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('summaryPending').textContent = formatBRL(pending);
+      document.getElementById('summaryPendingCount').textContent = `${pendingCount} ${pendingCount === 1 ? 'conta pendente' : 'contas pendentes'}`;
+    }
+
+    function renderChart(list) {
+      const expenses = list.filter(t => t.type === 'Saída' && Number(t.value) > 0);
+      const map = {};
+      let total = 0;
+      expenses.forEach(t => {
+        map[t.category] = (map[t.category] || 0) + Number(t.value);
+        total += Number(t.value);
+      });
+
+      document.getElementById('chartTotalLabel').textContent = formatBRL(total);
+      const labels = Object.keys(map);
+      const data = Object.values(map);
+      const colors = labels.map(l => CATEGORY_COLORS[l] || '#64748b');
+
+      const empty = document.getElementById('chartEmptyState');
+      const canvas = document.getElementById('categoryChart');
+      const legend = document.getElementById('customLegend');
+
+      if (labels.length === 0) {
+        canvas.classList.add('hidden');
+        empty.classList.remove('hidden');
+        legend.innerHTML = '';
+        if (categoryChartInstance) { categoryChartInstance.destroy(); categoryChartInstance = null; }
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      categoryChartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#ffffff' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                  return ` ${ctx.label}: ${formatBRL(ctx.parsed)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      legend.innerHTML = labels.map((l, i) => {
+        const pct = ((data[i] / total) * 100).toFixed(0);
+        return `
+          <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-50">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i]}"></span>
+              <span class="truncate text-slate-600 font-medium">${l}</span>
+            </div>
+            <span class="text-slate-800 font-bold shrink-0">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('transactionsTableBody');
+      const empty = document.getElementById('tableEmptyState');
+      document.getElementById('tableCountBadge').textContent = `${list.length} ${list.length === 1 ? 'registro' : 'registros'}`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(t => {
+        const isIncome = t.type === 'Entrada';
+        const isPaid = t.status === 'Pago';
+        const zeroWarn = !isIncome && Number(t.value) === 0;
+        const safeId = String(t.id).replace(/'/g, "\\'");
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 text-xs font-medium text-slate-600 whitespace-nowrap">${formatDateBR(t.date)}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold text-slate-800 text-sm">${t.name}</span>
+                ${zeroWarn ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Sem valor</span>` : ''}
+              </div>
+              ${t.notes ? `<p class="text-[11px] text-slate-400 mt-0.5">${t.notes}</p>` : ''}
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full" style="background:${CATEGORY_COLORS[t.category] || '#64748b'}"></span>
+                ${t.category}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${isIncome ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                ${t.type}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-slate-900'}">
+              ${formatBRL(t.value)}
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <button onclick="toggleStatus('${safeId}')"
+                class="text-[11px] font-bold px-3 py-1 rounded-full border transition cursor-pointer ${
+                  isPaid
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                }">
+                ${t.status}
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openEditModal('${safeId}')" title="Editar" class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button onclick="deleteTransaction('${safeId}')" title="Excluir" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== CRUD LOCAL ====================
+    document.getElementById('transactionForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newItem = {
+        id: String(Date.now()),
+        name: document.getElementById('tName').value.trim(),
+        value: parseFloat(document.getElementById('tValue').value) || 0,
+        date: document.getElementById('tDate').value,
+        type: document.querySelector('input[name="tType"]:checked').value,
+        status: document.querySelector('input[name="tStatus"]:checked').value,
+        category: document.getElementById('tCategory').value,
+        notes: document.getElementById('tNotes').value.trim()
+      };
+      transactions.push(newItem);
+      saveTransactions();
+      renderAll();
+      e.target.reset();
+      document.getElementById('tDate').value = '2026-12-28';
+      showToast('Lançamento adicionado!');
+    });
+
+    window.toggleStatus = function (id) {
+      const item = transactions.find(t => String(t.id) === String(id));
+      if (!item) return;
+      item.status = item.status === 'Pago' ? 'Pendente' : 'Pago';
+      saveTransactions();
+      renderAll();
+      showToast(`Marcado como ${item.status}.`);
+    };
+
+    window.deleteTransaction = function (id) {
+      transactions = transactions.filter(t => String(t.id) !== String(id));
+      saveTransactions();
+      renderAll();
+      showToast('Lançamento excluído.');
+    };
+
+    window.openEditModal = function (id) {
+      const item = transactions.find(t => String(t.id) === String(id));
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editName').value = item.name;
+      document.getElementById('editValue').value = item.value;
+      document.getElementById('editDate').value = item.date;
+      document.getElementById('editType').value = item.type;
+      document.getElementById('editStatus').value = item.status;
+      document.getElementById('editCategory').value = item.category;
+      document.getElementById('editNotes').value = item.notes || '';
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeEditModal = function () {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    document.getElementById('editForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const item = transactions.find(t => String(t.id) === String(id));
+      if (!item) return;
+      item.name = document.getElementById('editName').value.trim();
+      item.value = parseFloat(document.getElementById('editValue').value) || 0;
+      item.date = document.getElementById('editDate').value;
+      item.type = document.getElementById('editType').value;
+      item.status = document.getElementById('editStatus').value;
+      item.category = document.getElementById('editCategory').value;
+      item.notes = document.getElementById('editNotes').value.trim();
+      saveTransactions();
+      renderAll();
+      closeEditModal();
+      showToast('Alterações salvas!');
+    });
+
+    // ==================== EXPORTAR CSV ====================
+    window.exportToCSV = function () {
+      const list = getFilteredTransactions();
+      if (list.length === 0) { showToast('Nada para exportar.'); return; }
+      const headers = ['Data', 'Nome', 'Categoria', 'Tipo', 'Valor', 'Status', 'Observação'];
+      const rows = list.map(t => [
+        formatDateBR(t.date),
+        `"${(t.name || '').replace(/"/g, '""')}"`,
+        `"${t.category}"`,
+        t.type,
+        Number(t.value).toFixed(2).replace('.', ','),
+        t.status,
+        `"${(t.notes || '').replace(/"/g, '""')}"`
+      ].join(';'));
+      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `financas_pro_${document.getElementById('filterMonth').value || 'todos'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Planilha CSV exportada!');
+    };
+
+    // ==================== BACKUP JSON (EXPORTAR / IMPORTAR) ====================
+    window.openBackupModal = function () {
+      const m = document.getElementById('backupModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+    window.closeBackupModal = function () {
+      const m = document.getElementById('backupModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+    window.exportBackupJSON = function () {
+      const payload = {
+        app: 'Finanças Pro',
+        exportedAt: new Date().toISOString(),
+        transactions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_financas_pro_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado!');
+    };
+    window.importBackupJSON = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed) ? parsed : parsed.transactions;
+          if (!Array.isArray(list)) {
+            showToast('Arquivo de backup inválido.');
+            return;
+          }
+          transactions = list;
+          saveTransactions();
+          renderAll();
+          closeBackupModal();
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast('Erro ao ler o arquivo JSON.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // ==================== INICIALIZAÇÃO ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tDate').value = '2026-12-28';
+      document.getElementById('filterMonth').value = '2026-12';
+      ['filterSearch', 'filterMonth', 'filterCategory', 'filterStatus', 'filterType'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAll);
+        document.getElementById(id).addEventListener('change', renderAll);
+      });
+      checkAuthState();
+    });
+  </script>
+</body>
+</html>
